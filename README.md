@@ -116,7 +116,10 @@ of a hardcoded value:
 ```
 
 Every revision deploys each contract once, dependencies first, and commits the
-whole setup before any measured invocation. Unknown, duplicate, self or cyclic
+whole setup before any measured invocation. Each new deployment must return
+the expected deterministic contract address in its successful create receipt.
+If validation fails, the error reports the expected address and the observed
+address, when available. Unknown, duplicate, self or cyclic
 dependencies, and bindings to an undeclared dependency, are rejected before any
 side effect; a failed prerequisite aborts its dependents. A binding takes the
 dependency's committed create return value (its contract address), optionally
@@ -244,8 +247,18 @@ other arbitrary text.
 Relative rules accept `strict_zero_tolerance`, `allow_X_percent_increase`, a
 nonnegative numeric percentage, or `ignore`. Rules are scoped by function name
 and apply to every matching contract/case with that function. Global CPU/memory
-percentage rules and all-metric strict policy are also supported. Absolute caps
-are configured under `[limits.global]` or `[limits.functions.hello]`:
+percentage rules and all-metric strict policy are also supported.
+
+Percentage limits are decided with exact integer/decimal arithmetic on
+`base.consumed` and `head.consumed - base.consumed`. Decimal rule text is parsed
+as an exact rational; numeric TOML values use their canonical shortest decimal
+form (for example, `0.1` means exactly one tenth). Equality passes and any
+strictly greater increase fails. Percentages in reports and violation messages
+are rounded display values and never decide pass/fail. A zero baseline with a
+positive HEAD still violates finite limits as `+Infinity`. Percentage rules fail
+closed on unsafe or non-integer consumption counters.
+
+Absolute caps are configured under `[limits.global]` or `[limits.functions.hello]`:
 
 ```toml
 [limits.functions.hello]
@@ -291,7 +304,8 @@ all eleven keys and their exact semantics.
 The CLI measures existing WASMs and writes JSON; it does not build, compare
 revisions, enforce thresholds or post comments. Provision the native helper/RPC,
 then run `node dist/cli.js <fixtures.json> --rpc-url <standalone-rpc> --output <results.json>`
-from a built checkout. See [native provisioning](docs/native-measurement.md).
+from a built checkout. Pass `--helper-path <path>` to use an existing compatible
+native helper. See [native provisioning](docs/native-measurement.md).
 
 SDK metadata is reported per contract from the Cargo workspace/lock owning each
 fixture WASM (`contract/Cargo.lock` or a root workspace `Cargo.lock`), or
@@ -313,12 +327,19 @@ accounts. See [source-account effects](docs/source-account-effects.md).
 [WeighIn Evidence](docs/EVIDENCE.md) links hosted control/regression/threshold
 proof, raw RPC/native captures, five clean builds and five measurements per case.
 Evidence conclusions are bounded by the recorded environment.
+
+The [funded standard token transfer](docs/token-transfer.md) documents a local
+stateful benchmark with committed balances and asset deployment, native replay,
+and control and regression policy checks.
 [Hosted Soroban Forge validation](docs/hosted-soroban-forge.md) additionally proves
 one real escrow query: changed WASM/address pairing, +14,234 CPU and verified
 strict-policy failure in a permitted isolated fork.
 [Cross-contract nested invocation attribution](docs/nested-invocation.md) proves a
 real caller→callee host call charging one combined footprint with per-contract
 event and return attribution.
+[Bounded random-contract parity](docs/random-contract.md) records a real
+PRNG-dependent case being rejected by return-value parity while a deterministic
+control in the same contract still matches.
 
 ## Known Limitations
 

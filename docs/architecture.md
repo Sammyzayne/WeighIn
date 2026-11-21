@@ -26,7 +26,9 @@ fixture file at the same relative path and builds and measures its own declarati
 the caller opts into `trusted-policy-ref`/`trusted-policy-path`. In that mode
 the action reads the exact resolved commit from `origin`, validates it before
 measurement, and reports its revision and content hash; HEAD cannot replace it.
-The BASE worktree is removed in `finally`; HEAD remains the caller's checkout.
+The BASE worktree is registered as an owned temporary path and removed by the
+cancellation scope on success, failure, `SIGTERM` or `SIGINT`; HEAD remains the
+caller's checkout. Tracked child processes are terminated before that cleanup.
 
 ## Contract build selection
 
@@ -159,15 +161,19 @@ only retain their legacy runtime-address matching against other legacy records.
 
 Comparable deltas are HEAD minus BASE. Positive values mark regressions;
 negative values mark improvements. A zero baseline has null percentage, not an
-invented finite percentage. Unavailable comparisons have null delta/percentage
-and a reason. New/removed contracts/cases are listed separately. The Action
-requires at least one matched benchmark, even with no thresholds.
+invented finite percentage. Percentage fields are floating display values;
+policy decisions use exact integer/decimal comparison in
+`src/percentage.ts`. Unavailable comparisons have null delta/percentage and a
+reason. New/removed contracts/cases are listed separately. The Action requires
+at least one matched benchmark, even with no thresholds.
 
 `src/threshold.ts::enforceThresholds` applies HEAD's validated per-function and
 global relative rules and absolute HEAD caps. Per-function rules affect every
-matching case of that function. Requiring an unavailable metric, exceeding a
-cap/relative rule, or configuring a nonignored unmatched function is a failure.
-Explicit `ignore` opts out. Numeric caps equal to HEAD consumption pass.
+matching case of that function. Relative limits compare decimal rule text
+exactly against safe-integer consumption counters; equality passes and unsafe
+counters fail closed. Requiring an unavailable metric, exceeding a cap/relative
+rule, or configuring a nonignored unmatched function is a failure. Explicit
+`ignore` opts out. Numeric caps equal to HEAD consumption pass.
 
 ## Reporting and Action outcome
 
