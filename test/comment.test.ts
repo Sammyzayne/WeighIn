@@ -730,13 +730,7 @@ describe("renderComment", () => {
       ],
     };
 
-    const comment = renderComment(
-      diff,
-      [],
-      "main",
-      "abcdef123",
-      policy as any,
-    );
+    const comment = renderComment(diff, [], "main", "abcdef123", policy as any);
     const lines = comment.split("\n");
     const countUnescapedPipes = (row: string) =>
       (row.match(/(?<!\\)\|/g) ?? []).length;
