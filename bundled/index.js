@@ -72167,13 +72167,27 @@ function validateConfig(value, filename = "weighin.toml") {
   if (!parsed.success) throw new Error(formatZodError(parsed.error, filename));
   return parsed.data;
 }
+function formatTomlParseError(error63) {
+  const message = String(error63?.message ?? error63);
+  if (/(?:row|line)\s+\d+/i.test(message)) {
+    return message;
+  }
+  const line = error63?.location?.start?.line ?? error63?.line;
+  const column = error63?.location?.start?.column ?? error63?.column;
+  if (typeof line === "number") {
+    return typeof column === "number" ? `${message} (line ${line}, column ${column})` : `${message} (line ${line})`;
+  }
+  return message;
+}
 function loadConfigContent(content, sourcePath) {
   try {
     return validateConfig(TOML.parse(content), sourcePath);
   } catch (error63) {
     if (error63 instanceof Error && error63.message.startsWith("Invalid WeighIn configuration"))
       throw error63;
-    throw new Error(`Failed to parse TOML in ${sourcePath}: ${error63.message}`);
+    throw new Error(
+      `Failed to parse TOML in ${sourcePath}: ${formatTomlParseError(error63)}`
+    );
   }
 }
 function policyContentSha256(content) {
